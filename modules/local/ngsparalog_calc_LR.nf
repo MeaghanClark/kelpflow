@@ -26,7 +26,9 @@ process CALC_LR {
     NINDS=\$(wc -l < ${bamlist})
     MIN_IND=\$(( (NINDS + 1) / 2 ))
 
-    samtools mpileup -b ${bamlist} -f ${ref_fasta} -R ${region_file} -l ${posfile} \\
+    REGIONS=\$(cat ${region_file} | tr '\\n' ' ')
+
+    samtools mpileup -b ${bamlist} -f ${ref_fasta} -r \${REGIONS} -l ${posfile} \\
         -A -a -q 0 -Q 0 --ff UNMAP,DUP,QCFAIL -d 110000 \\
         | ngsParalog calcLR -allow_overwrite 1 -infile - -outfile Mpyr_LR_${segment_id}.tsv \\
         -minQ 20 -minind \$MIN_IND -mincov 1
