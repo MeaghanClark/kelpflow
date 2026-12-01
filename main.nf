@@ -248,7 +248,7 @@ workflow {
     // generate genotype likelihoods for PASS sites
     GENERATE_PCA_LIKELIHOODS(
         ch_filt_bamlist, ch_all_passing_filt_bams, ch_all_passing_filt_bais,
-        ch_pruned_sites
+        ch_pruned_sites, DEPTH_HIST.out.cutoff
     )
 
     // run pcangsd 
