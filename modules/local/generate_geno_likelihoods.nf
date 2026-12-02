@@ -14,7 +14,8 @@ process GENERATE_GENO_LIKELIHOODS {
 
     script:
     meta = [id: 'genome_wide']
-    
+    def max_depth_val = "cat ${depth_cutoff} | awk '{print \$NF}'"
+
     """
     set -euo pipefail
 
@@ -28,6 +29,7 @@ process GENERATE_GENO_LIKELIHOODS {
       -doMaf 1 \\
       -SNP_pval ${params.angsd_snp_pval} \\
       -minMapQ 20 -minQ 20 \\
+      -setmaxDepth ${max_depth_val} \\
       -doGlf 2 \\
       -nThreads ${task.cpus} \\
       -out genotypes
