@@ -3,10 +3,10 @@ process RUN_NGSLD {
     module 'ngsld/1.2.0'
 
     input:
-    tuple val(meta), path(beagle), path(pos)
+    tuple val(contig), path(beagle), path(pos)
     
     output:
-    tuple val(meta), path("*.ld"), emit: ld
+    tuple val(contig), path("*.ld"), emit: ld
     
     script:
     """    
@@ -21,6 +21,6 @@ process RUN_NGSLD {
       --n_sites \$N_SITES \\
       --max_kb_dist ${params.ld_max_kb_dist} \\
       --n_threads ${task.cpus} \\
-      --out genotypes_ld.ld
+      --out genotypes_ld_${contig}.ld
     """
 }

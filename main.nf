@@ -56,6 +56,14 @@ workflow {
     ch_fai = ch_ref_genome
         .map { meta, fasta, index_only -> index_only.find { it.name.endsWith('.fai') } }
 
+    // build contig names channel from reference FAI
+    ch_contigs = ch_fai
+        .splitText()
+        .map { line -> 
+            def contig = line.split('\t')[0]
+            tuple(contig, contig) 
+        }
+    }
 
     // Start pipeline
 
@@ -230,15 +238,39 @@ workflow {
     FILTER_PARALOGS(ch_putative_sites, ch_all_paralogous_regions)
 
     // Generate genotype likelihoods for all passing putative variants 
-    GENERATE_GENO_LIKELIHOODS(
-        ch_filt_bamlist, ch_all_passing_filt_bams, ch_all_passing_filt_bais,
-        FILTER_PARALOGS.out.sites, DEPTH_HIST.out.cutoff)
+    
+    // Extract contig names from reference FAI file
+    ch_contigs = ch_fai
+        .splitText()
+        .map { line -> 
+            def contig = line.split('\t')[0]
+            contig
+        }
 
-    // Run ngsLD to calculate pairwise LD between all passing putative variants
-    RUN_NGSLD(GENERATE_GENO_LIKELIHOODS.out.ld_input)       
+    // Run genotype likelihood generation per contig
+    GENERATE_GENO_LIKELIHOODS(
+        ch_contigs,
+        ch_filt_bamlist, 
+        ch_all_passing_filt_bams, 
+        ch_all_passing_filt_bais,
+        FILTER_PARALOGS.out.sites,
+        DEPTH_HIST.out.cutoff
+    )
+
+    // Run ngsLD per contig in parallel
+    RUN_NGSLD(GENERATE_GENO_LIKELIHOODS.out.ld_input)
+    
+    // Collect all per-contig LD files and concatenate, save as tuple
+    ch_all_ld = RUN_NGSLD.out.ld
+        .map { contig, ld_file -> ld_file }
+        .collectFile(
+            name: 'genotypes_ld_all.ld', 
+            storeDir: "${params.outdir}/ld_pruning/ngsLD"
+        )
+        .map { file -> tuple([id: 'genome_wide'], file) }
 
     // Run prune graph to remove linked sites from the list of putative variants
-    PRUNE_LD_GRAPH(RUN_NGSLD.out.ld)
+    PRUNE_LD_GRAPH(ch_all_ld)
 
     // Make PCA
 

@@ -3,27 +3,37 @@ process GENERATE_GENO_LIKELIHOODS {
     module 'angsd/0.940'
 
     input:
+    val(contig)
     path(bamlist)
     path(bam_files)
     path(bai_files)
     path(sites)
+    path(depth_cutoff)
 
     output:
-    tuple val(meta), path("genotypes.beagle.gz"), emit: beagle
-    tuple val(meta), path("ld_input.beagle.gz"), path("ld_sites.pos.gz"), emit: ld_input
+    tuple val(contig), path("genotypes.beagle.gz"), emit: beagle
+    tuple val(contig), path("ld_input.beagle.gz"), path("ld_sites.pos.gz"), emit: ld_input
 
     script:
-    meta = [id: 'genome_wide']
     def max_depth_val = "cat ${depth_cutoff} | awk '{print \$NF}'"
 
     """
     set -euo pipefail
 
-    angsd sites index ${sites}
+    # Filter sites for this contig only
+    zcat ${sites} | awk -v contig="${contig}" '$1 == contig' > sites_${contig}.txt
+    N_SITES_FILT=$(wc -l < sites_${contig}.txt)
+    
+    if [ $N_SITES_FILT -eq 0 ]; then
+        echo "ERROR: No sites found for contig ${contig}" >&2
+        exit 1
+    fi
+
+    angsd sites index sites_${contig}.txt
 
     angsd \\
       -b ${bamlist} \\
-      -sites ${sites} \\
+      -sites sites_${contig}.txt \\
       -GL 1 \\
       -doMajorMinor 1 \\
       -doMaf 1 \\
