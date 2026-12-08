@@ -56,15 +56,6 @@ workflow {
     ch_fai = ch_ref_genome
         .map { meta, fasta, index_only -> index_only.find { it.name.endsWith('.fai') } }
 
-    // build contig names channel from reference FAI
-    ch_contigs = ch_fai
-        .splitText()
-        .map { line -> 
-            def contig = line.split('\t')[0]
-            tuple(contig, contig) 
-        }
-    }
-
     // Start pipeline
 
     // Set up: split genome into 20 segments for parallel processing 
@@ -239,7 +230,7 @@ workflow {
 
     // Generate genotype likelihoods for all passing putative variants 
     
-    // Extract contig names from reference FAI file
+    // CHANNEL: Extract contig names from reference FAI file
     ch_contigs = ch_fai
         .splitText()
         .map { line -> 
@@ -260,7 +251,7 @@ workflow {
     // Run ngsLD per contig in parallel
     RUN_NGSLD(GENERATE_GENO_LIKELIHOODS.out.ld_input)
     
-    // Collect all per-contig LD files and concatenate, save as tuple
+    // CHANNEL: Collect all per-contig LD files and concatenate, save as tuple
     ch_all_ld = RUN_NGSLD.out.ld
         .map { contig, ld_file -> ld_file }
         .collectFile(

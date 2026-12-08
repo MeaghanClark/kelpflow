@@ -53,44 +53,6 @@ These are the programs required by the pipeline. Nextflow will load everything f
 /* ngsParalog and prune_graph require some additional steps from the user before the pipeline is able to run. 
 
 ### ngsParalog installed as a singularity container
-Singularity containers need to be set up before running the pipeline, using the code below. Run the following commands from the kelpflow directory. 
-
-    #### Singularity container for ngsparalog
-        ```
-        module load singularity-ce/singularity-ce.4.1.4
-
-        singularity build --fakeroot containers/ngsparalog.sif containers/ngsparalog.def
-        singularilty build --sandbox containers/ngsparalog_sandbox containers/ngsparalog.sif
-        ```
-
-Then, change the `TMPDIR`, `SINGULARITY_TMPDIR`, and `singularity.cacheDir` in nextflow.config. 
-
-***TMPDIR and SINGULARITY_TMPDIR in ngsparalog_train_hmm.nf deeds to be modified to the user's preference. Meaghan should make this a parameter in nextflow.config! 
-
-### prune_graph needs to be installed locally: 
-
-    #### Local installation of prunegraph
-    # https://github.com/fgvieira/prune_graph
-
-    ```
-    module load git 
-    git clone https://github.com/fgvieira/prune_graph.git
-    ```
-
-    After cloning the git repository, update the file path to your local install in nextflow.config
-
-### HOW TO: TESTING
-    nextflow run preview.nf # use preview.nf to view channels when testing 
-
-### HOW TO: MAKING FLOWCHART
-    module load nextflow/25.10.4
-
-    nextflow run main.nf -preview -with-dag flowchart.mmd # change extension for different file type, i.e., ".png" 
-    nextflow run main.nf -preview -with-dag flowchart.png 
-
-    # edit using nf-metro-playground
-
-### HOW TO: Creating new singularity containers
 You have two options here. 
 
 The first (and easiest option) is to copy the singularity image from /hb/groups/mpinsky_lab/containers/kelpflow_containers.tar.gz to your kelpflow directory. Then extract the gzipped tarball using: `tar -xzvf kelpflow_containers.tar.gz`
@@ -111,6 +73,31 @@ First, you need to submit a help ticket to help@ucsc.edu and ask them to add you
     cd containers
     singularity exec ngsparalog.sif ngsParalog
     singularity exec ngsparalog.sif bash -c "source activate dupHMM && Rscript -e 'library(truncnorm); library(docopt); library(expm); library(codetools)'"
+
+Make sure to change `tmpdir`, `singularity_tmpdir` under default parameters, and `singularity.cacheDir` under slurm settings in nextflow.config. 
+
+### prune_graph needs to be installed locally: 
+
+    #### Local installation of prunegraph
+    # https://github.com/fgvieira/prune_graph
+
+    ```
+    module load git 
+    git clone https://github.com/fgvieira/prune_graph.git
+    ```
+
+After cloning the git repository, update the file path, `prune_graph_path` to your local install in nextflow.config under default parameters. 
+
+### HOW TO: TESTING
+    nextflow run preview.nf # use preview.nf to view channels when testing 
+
+### HOW TO: MAKING FLOWCHART
+    module load nextflow/25.10.4
+
+    nextflow run main.nf -preview -with-dag flowchart.mmd # change extension for different file type, i.e., ".png" 
+    nextflow run main.nf -preview -with-dag flowchart.png 
+
+    # edit using nf-metro-playground
 
 # NOTES AND FUTURE FEATURES
 * add k-mer step to get genome profile as part of QC step? 

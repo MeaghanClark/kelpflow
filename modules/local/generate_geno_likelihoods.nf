@@ -21,8 +21,8 @@ process GENERATE_GENO_LIKELIHOODS {
     set -euo pipefail
 
     # Filter sites for this contig only
-    zcat ${sites} | awk -v contig="${contig}" '$1 == contig' > sites_${contig}.txt
-    N_SITES_FILT=$(wc -l < sites_${contig}.txt)
+    zcat ${sites} | awk -v contig="${contig}" '\$1 == contig' > sites_${contig}.txt
+    N_SITES_FILT=\$(wc -l < sites_${contig}.txt)
     
     if [ $N_SITES_FILT -eq 0 ]; then
         echo "ERROR: No sites found for contig ${contig}" >&2
