@@ -15,8 +15,6 @@ process GENERATE_GENO_LIKELIHOODS {
     tuple val(contig), path("ld_input.beagle.gz"), path("ld_sites.pos.gz"), emit: ld_input
 
     script:
-    def max_depth_val = "cat ${depth_cutoff} | awk '{print \$NF}'"
-
     """
     set -euo pipefail
 
@@ -24,12 +22,14 @@ process GENERATE_GENO_LIKELIHOODS {
     zcat ${sites} | awk -v contig="${contig}" '\$1 == contig' > sites_${contig}.txt
     N_SITES_FILT=\$(wc -l < sites_${contig}.txt)
     
-    if [ $N_SITES_FILT -eq 0 ]; then
+    if [ \$N_SITES_FILT -eq 0 ]; then
         echo "ERROR: No sites found for contig ${contig}" >&2
         exit 1
     fi
 
     angsd sites index sites_${contig}.txt
+
+    max_depth=\$(cat ${depth_cutoff} | awk '{print \$NF}')
 
     angsd \\
       -b ${bamlist} \\
@@ -37,9 +37,10 @@ process GENERATE_GENO_LIKELIHOODS {
       -GL 1 \\
       -doMajorMinor 1 \\
       -doMaf 1 \\
+      -doCounts 1 \\
       -SNP_pval ${params.angsd_snp_pval} \\
       -minMapQ 20 -minQ 20 \\
-      -setmaxDepth ${max_depth_val} \\
+      -setMaxDepth \$max_depth \\
       -doGlf 2 \\
       -nThreads ${task.cpus} \\
       -out genotypes
