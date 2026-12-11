@@ -164,52 +164,73 @@ workflow {
     
     // make input files for ngsParalog
     MAKE_NGSPARALOG_INPUT(ch_segments, ch_minfilt_bamlist, ch_all_passing_minfilt_bams, ch_all_passing_minfilt_bais)
+        // needed downstream, make regardless if you have are running ngsParalog or not
+    
+    /// start if/else block to determine whether to run ngsParalog or use a pre-existing list of paralogous regions
+    // Look for existing HMM region files if a directory was given
+    def existing_hmm = params.paralog_filter
+        ? files("${params.paralog_filter}/*hmm_region*")
+        : []
 
-    // CHANNEL: gather ngsparalog input with genome segments
-    ch_segment_posfiles = ch_segments
-        .join(MAKE_NGSPARALOG_INPUT.out.varsites)
-
-    // CHANNEL: package reference and index into tuple
-    ch_ref_fasta_fai = ch_ref_genome
-        .map { meta, fasta, index_only ->
-            def fai = index_only.find { it.name.endsWith('.fai') }
-            tuple(fasta, fai)
+    if (params.paralog_filter && !existing_hmm) {
+        error "paralog_filter is set to '${params.paralog_filter}' but no *hmm_region* files were found there. " +
+              "Set params.paralog_filter = null in nextflow.config to run ngsParalog."
     }
-    // Calculate ngsParalog likelihood ratios
-    CALC_LR(
-        ch_segment_posfiles,
-        ch_minfilt_bamlist,
-        ch_all_passing_minfilt_bams,
-        ch_all_passing_minfilt_bais,
-        ch_ref_fasta_fai
-    )
 
-    // CHANNEL: Combine all segments' LR values into one genome-wide file
-    ch_lr_all = CALC_LR.out.lr
-        .map { segment_id, tsv -> tsv }
-        .collectFile(name: 'Mpyr_LR_all.txt', storeDir: "${params.outdir}/ngsparalog/LR")
+    def ch_hmm_regions
+    def ch_hmm_regions_pub
 
-    // CHANNEL: Combine all segments' coverage values into one genome-wide file
-    ch_coverage_all = MAKE_NGSPARALOG_INPUT.out.coverage
-        .map { segment_id, cov -> cov }
-        .collectFile(name: 'average_ind_coverage_all.txt', storeDir: "${params.outdir}/ngsparalog/input")
+    if (existing_hmm) {
+        // Reuse previous results: skip ngsParalog
+        log.info "Using ${existing_hmm.size()} existing HMM region files from ${params.paralog_filter}"
+        ch_hmm_regions     = Channel.fromList(existing_hmm)
+        ch_hmm_regions_pub = Channel.empty()   // nothing new to publish
 
-    // Train HMM to estimate parameters 
-    TRAIN_HMM(ch_lr_all, ch_coverage_all)
+    } else {
+        ch_segment_posfiles = ch_segments
+            .join(MAKE_NGSPARALOG_INPUT.out.varsites)
 
-    // CHANNEL: Per-segment LR + coverage, paired by segment_id
-    ch_segment_lr_cov = CALC_LR.out.lr
-        .join(MAKE_NGSPARALOG_INPUT.out.coverage)
-        // -> tuple(segment_id, lr_file, cov_file)
-    
-    // Run HMM using estimated parameters 
-    RUN_HMM(ch_segment_lr_cov, TRAIN_HMM.out.paramfile.first())
+        ch_ref_fasta_fai = ch_ref_genome
+            .map { meta, fasta, index_only ->
+                def fai = index_only.find { it.name.endsWith('.fai') }
+                tuple(fasta, fai)
+            }
 
-    // CHANNEL: Combine HMM regions (bad regions) from all segements
-    ch_all_paralogous_regions = RUN_HMM.out.hmm_regions
-        .map { segment_id, regions_file -> regions_file }
-        .collect()
-    
+        CALC_LR(
+            ch_segment_posfiles,
+            ch_minfilt_bamlist,
+            ch_all_passing_minfilt_bams,
+            ch_all_passing_minfilt_bais,
+            ch_ref_fasta_fai
+        )
+
+        ch_lr_all = CALC_LR.out.lr
+            .map { segment_id, tsv -> tsv }
+            .collectFile(name: 'Mpyr_LR_all.txt', storeDir: "${params.outdir}/ngsparalog/LR")
+
+        ch_coverage_all = MAKE_NGSPARALOG_INPUT.out.coverage
+            .map { segment_id, cov -> cov }
+            .collectFile(name: 'average_ind_coverage_all.txt', storeDir: "${params.outdir}/ngsparalog/input")
+
+        TRAIN_HMM(ch_lr_all, ch_coverage_all)
+
+        ch_segment_lr_cov = CALC_LR.out.lr
+            .join(MAKE_NGSPARALOG_INPUT.out.coverage)
+
+        RUN_HMM(ch_segment_lr_cov, TRAIN_HMM.out.paramfile.first())
+
+        ch_hmm_regions     = RUN_HMM.out.hmm_regions.map { segment_id, regions_file -> regions_file }
+        ch_hmm_regions_pub = RUN_HMM.out.hmm_regions
+    }
+
+    // CHANNEL: collect all paralogous regions into a single file
+    ch_all_paralogous_regions = ch_hmm_regions.collect()
+
+    // CHANNEL: collect putative variable sites (minimal quality filtering) into position file
+    ch_putative_sites = MAKE_NGSPARALOG_INPUT.out.varsites
+        .map { segment_id, f -> f }
+        .collectFile(name: 'putative_varsites_all.pos')
+
     // CHANNEL: total depth
     ch_coverage_total = MAKE_NGSPARALOG_INPUT.out.coverage_total
         .map { segment_id, cov -> cov }
@@ -219,11 +240,6 @@ workflow {
     DEPTH_HIST(ch_coverage_total)
 
     // LD pruning
-
-    // CHANNEL: collect putative variable sites (minimal quality filtering) into position file
-    ch_putative_sites = MAKE_NGSPARALOG_INPUT.out.varsites
-        .map { segment_id, f -> f }
-        .collectFile(name: 'putative_varsites_all.pos')
 
     // Remove areas with problematic mapping as identified by ngsParalog from list of putative variants
     FILTER_PARALOGS(ch_putative_sites, ch_all_paralogous_regions)
@@ -317,7 +333,7 @@ workflow {
         samples_failing_coverage = FILTER_BY_COVERAGE.out.fail_cov_samples
         depth_histogram          = DEPTH_HIST.out.histogram
         depth_cutoff             = DEPTH_HIST.out.cutoff
-        hmm_regions              = RUN_HMM.out.hmm_regions
+        hmm_regions              = ch_hmm_regions_pub
     // LD pruning
         beagle_likelihoods       = GENERATE_GENO_LIKELIHOODS.out.beagle
         ngsld_output             = RUN_NGSLD.out.ld

@@ -13,7 +13,7 @@ The major steps are as following:
         d. runs qualimap to assess alignment qualit and summarizes results into a multiQC report
 ### 2. FILTERING
         a. filters individuals based on a minimum average coverage cut-off
-        b. runs ngsParalog to identify regions of problematic mapping 
+        b. runs ngsParalog to identify regions of problematic mapping. If you have already run ngsParalog, you can include a directory of hmm output files to avoid re-running this time consuming step. 
         c. generates a depth histogram for visual assessment of coverage for secondary cut-off
         d. runs ngsLD and generates a list of putative variants sites that passed both mapping and LD filtering. 
 ### 3. ANALYSES
