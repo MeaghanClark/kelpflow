@@ -103,6 +103,8 @@ After cloning the git repository, update the file path, `prune_graph_path` to yo
 * add k-mer step to get genome profile as part of QC step? 
 * add reference QC/evaluation step 
 * prune by contig? look at albatross pipeline
+* add option to mask repetitive regions of genome
+* get r^2 estimate using ngsLD instead of providing known value
 * Visualization of alignment summary file: 
 
     ```
