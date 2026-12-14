@@ -10,7 +10,7 @@ The major steps are as following:
         a. Runs FASTQC on raw reads and summarizes results into a multiQC report
         b. trims reads using fastp and summarizes results into a multiQC report
         c. aligns reads to a reference genome using bwa-mem2 and proceses alignments using samtools
-        d. runs qualimap to assess alignment qualit and summarizes results into a multiQC report
+        d. runs qualimap to assess alignment quality and summarizes results into a multiQC report
 ### 2. FILTERING
         a. filters individuals based on a minimum average coverage cut-off
         b. runs ngsParalog to identify regions of problematic mapping. If you have already run ngsParalog, you can include a directory of hmm output files to avoid re-running this time consuming step. 

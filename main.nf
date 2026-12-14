@@ -42,7 +42,7 @@ workflow {
         .map { f -> tuple([id: f.simpleName], f) }
     // build paired-read channel 
     ch_read_pairs = Channel
-        .fromFilePairs("${params.input_dir}/*_{1,2}.fastq.gz")
+        .fromFilePairs("${params.input_dir}/*_{1,2}.fastq.gz") // Assume forward reads are labelled with _1 and reverse _2
         .map { sample_id, reads -> tuple([id: sample_id], reads) }
     // build reference and associated index files channel 
     ch_ref_genome = Channel.fromPath("${params.reference_genome}*")
@@ -254,14 +254,18 @@ workflow {
             contig
         }
 
+    // CHANNELS: convert filtered sites and depth cut off value into channels to re-use for every contig
+    ch_paralog_filtered_sites = FILTER_PARALOGS.out.sites.first()
+    ch_depth_cutoff = DEPTH_HIST.out.cutoff.first()
+
     // Run genotype likelihood generation per contig
     GENERATE_GENO_LIKELIHOODS(
         ch_contigs,
         ch_filt_bamlist, 
         ch_all_passing_filt_bams, 
         ch_all_passing_filt_bais,
-        FILTER_PARALOGS.out.sites,
-        DEPTH_HIST.out.cutoff
+        ch_paralog_filtered_sites,
+        ch_depth_cutoff
     )
 
     // Run ngsLD per contig in parallel
