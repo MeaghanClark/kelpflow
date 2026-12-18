@@ -55,7 +55,7 @@ These are the programs required by the pipeline. Nextflow will load everything f
 ### ngsParalog installed as a singularity container
 You have two options here. 
 
-The first (and easiest option) is to copy the singularity image from /hb/groups/mpinsky_lab/containers/kelpflow_containers.tar.gz to your kelpflow directory. Then extract the gzipped tarball using: `tar -xzvf kelpflow_containers.tar.gz`
+The first (and easiest option) is to copy the singularity image from /hb/groups/mpinsky_lab/containers/kelpflow_containers.tar.gz to your kelpflow directory. Then extract the gzipped tarball using: `tar -xzvf kelpflow_containers.tar.gz`. This will generate a "containers" dir that replaces the "containers" dir in the git repository. It should contain the following files/directories: "ngsparalog.def", "ngsparalog.sif", "ngsparalog_sandbox/". 
 
 If you want to build the container yourself, following the instructions below: 
 
