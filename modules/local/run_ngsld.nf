@@ -11,7 +11,7 @@ process RUN_NGSLD {
     script:
     """    
     N_SITES=\$(zcat ${pos} | wc -l)
-    N_IND=\$(( \$(zcat ${beagle} | head -1 | awk '{print NF}') / 3 - 1 ))
+    N_IND=\$(( \$(zcat ${beagle} | head -1 | awk '{print NF}') / 3 ))
     
     ngsLD \\
       --geno ${beagle} \\

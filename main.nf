@@ -246,13 +246,14 @@ workflow {
 
     // Generate genotype likelihoods for all passing putative variants 
     
-    // CHANNEL: Extract contig names from reference FAI file
-    ch_contigs = ch_fai
+    // CHANNEL: Extract scaffold names from reference FAI file (exclude small contigs)
+    ch_scaffolds = ch_fai
         .splitText()
-        .map { line -> 
+        .map { line ->
             def contig = line.split('\t')[0]
             contig
         }
+        .filter { it.startsWith('scaffold') }
 
     // CHANNELS: convert filtered sites and depth cut off value into channels to re-use for every contig
     ch_paralog_filtered_sites = FILTER_PARALOGS.out.sites.first()
@@ -260,7 +261,7 @@ workflow {
 
     // Run genotype likelihood generation per contig
     GENERATE_GENO_LIKELIHOODS(
-        ch_contigs,
+        ch_scaffolds,
         ch_filt_bamlist, 
         ch_all_passing_filt_bams, 
         ch_all_passing_filt_bais,

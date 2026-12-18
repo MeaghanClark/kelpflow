@@ -2,7 +2,9 @@
 nextflow pipeline for analysis of kelp whole genome data 
 written by Meaghan I. Clark
 
-This pipeline was designed to run quality control and basic filtering on low/mixed coverage whole genome sequencing data for kelp projects.
+This pipeline was designed to run quality control and basic filtering on low/mixed coverage whole genome sequencing data for kelp projects. 
+
+For now, this pipeline assumes that your reference genome contains scaffolds and contigs that contain "scaffold" and "ctg" in their names. If your reference genome has a different naming scheme, it should be easy to modify `main.nf` and `split_genome.nf` accordingly. 
 
 The major steps are as following: 
 

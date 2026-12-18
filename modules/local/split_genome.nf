@@ -66,7 +66,7 @@ process SPLIT_GENOME {
     colnames(fai) <- c("chrom_name", "chrom_len", "offset", "line_bases", "line_width")
 
     data <- fai[, c("chrom_name", "chrom_len")]
-    data <- data[-grep("ctg", data\$chrom_name), ]
+    data <- data[!grepl("ctg", data\$chrom_name), ]
 
     no_chunks <- ${params.num_genome_segments}
 
